@@ -114,6 +114,7 @@ const rescheduleOrder = async (req, res) => {
 
         res.json({
             success: true,
+
             message: "Order rescheduled successfully",
             order: updatedOrderResult.rows[0],
         });
