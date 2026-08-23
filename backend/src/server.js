@@ -12,6 +12,7 @@ const orderRoutes = require("./routes/orderRoutes");
 const agentRoutes = require("./routes/agentRoutes");
 const assignmentRoutes = require("./routes/assignmentRoutes");
 const rescheduleRoutes = require("./routes/rescheduleRoutes");
+const notificationRoutes = require("./routes/notificationRoutes");
 
 const app = express();
 
@@ -29,6 +30,7 @@ app.use("/api/orders", orderRoutes);
 app.use("/api/agents", agentRoutes);
 app.use("/api/assignments", assignmentRoutes);
 app.use("/api/reschedules", rescheduleRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 // Health check
 app.get("/api/health", (req, res) => {

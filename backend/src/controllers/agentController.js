@@ -96,6 +96,7 @@ const createAgent = async (req, res) => {
     }
 };
 
+
 // GET ALL AGENTS
 const getAgents = async (req, res) => {
     try {
@@ -128,6 +129,7 @@ const getAgents = async (req, res) => {
         });
     }
 };
+
 
 // UPDATE AGENT LOCATION / AVAILABILITY
 const updateAgent = async (req, res) => {
@@ -178,6 +180,8 @@ const updateAgent = async (req, res) => {
         });
     }
 };
+
+
 // GET ORDERS ASSIGNED TO LOGGED-IN AGENT
 const getMyAssignedOrders = async (req, res) => {
     try {
@@ -262,6 +266,7 @@ const updateOrderStatus = async (req, res) => {
 
         await client.query("BEGIN");
 
+        // Find logged-in agent
         const agentResult = await client.query(
             `SELECT id
              FROM delivery_agents
@@ -280,6 +285,7 @@ const updateOrderStatus = async (req, res) => {
 
         const agentId = agentResult.rows[0].id;
 
+        // Verify the order is assigned to this agent
         const assignmentResult = await client.query(
             `SELECT id
              FROM order_assignments
@@ -297,7 +303,45 @@ const updateOrderStatus = async (req, res) => {
                 message: "This order is not assigned to you",
             });
         }
+// Get current order status
+const currentOrderResult = await client.query(
+    `SELECT status
+     FROM orders
+     WHERE id = $1
+     FOR UPDATE`,
+    [orderId]
+);
 
+if (currentOrderResult.rows.length === 0) {
+    await client.query("ROLLBACK");
+
+    return res.status(404).json({
+        success: false,
+        message: "Order not found",
+    });
+}
+
+const currentStatus = currentOrderResult.rows[0].status;
+
+// Valid delivery lifecycle transitions
+const validTransitions = {
+    ASSIGNED: ["PICKED_UP", "FAILED"],
+    PICKED_UP: ["IN_TRANSIT", "FAILED"],
+    IN_TRANSIT: ["OUT_FOR_DELIVERY", "FAILED"],
+    OUT_FOR_DELIVERY: ["DELIVERED", "FAILED"],
+};
+
+const allowedNextStatuses = validTransitions[currentStatus] || [];
+
+if (!allowedNextStatuses.includes(normalizedStatus)) {
+    await client.query("ROLLBACK");
+
+    return res.status(409).json({
+        success: false,
+        message: `Invalid status transition from ${currentStatus} to ${normalizedStatus}`,
+    });
+}
+        // Update order status
         const orderResult = await client.query(
             `UPDATE orders
              SET status = $1,
@@ -316,6 +360,9 @@ const updateOrderStatus = async (req, res) => {
             });
         }
 
+        const order = orderResult.rows[0];
+
+        // Add immutable tracking history record
         await client.query(
             `INSERT INTO tracking_history
                 (order_id, status, actor_id, remarks)
@@ -328,8 +375,22 @@ const updateOrderStatus = async (req, res) => {
             ]
         );
 
-        // Once delivery is complete or failed,
-        // this assignment is no longer active.
+        // Create notification when delivery fails
+        if (normalizedStatus === "FAILED") {
+            await client.query(
+                `INSERT INTO notifications
+                    (order_id, user_id, type, message, status)
+                 VALUES ($1, $2, 'DELIVERY_FAILED', $3, 'PENDING')`,
+                [
+                    orderId,
+                    order.customer_id,
+                    "Delivery attempt failed. Please reschedule your delivery.",
+                ]
+            );
+        }
+
+        // If delivery finishes or fails,
+        // close assignment and make agent available again
         if (
             normalizedStatus === "DELIVERED" ||
             normalizedStatus === "FAILED"
@@ -357,7 +418,7 @@ const updateOrderStatus = async (req, res) => {
         res.json({
             success: true,
             message: "Order status updated successfully",
-            order: orderResult.rows[0],
+            order,
         });
     } catch (error) {
         await client.query("ROLLBACK");
@@ -372,6 +433,8 @@ const updateOrderStatus = async (req, res) => {
         client.release();
     }
 };
+
+
 module.exports = {
     createAgent,
     getAgents,

@@ -100,7 +100,16 @@ const rescheduleOrder = async (req, res) => {
                 reason || "Delivery rescheduled",
             ]
         );
-
+        await client.query(
+    `INSERT INTO notifications
+        (order_id, user_id, type, message, status)
+     VALUES ($1, $2, 'DELIVERY_RESCHEDULED', $3, 'PENDING')`,
+    [
+        orderId,
+        order.customer_id,
+        `Delivery rescheduled to ${newDate}`,
+    ]
+);
         await client.query("COMMIT");
 
         res.json({
