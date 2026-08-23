@@ -4,14 +4,25 @@ require("dotenv").config();
 
 const pool = require("./config/database");
 const authRoutes = require("./routes/authRoutes");
+const zoneRoutes = require("./routes/zoneRoutes");
+const areaRoutes = require("./routes/areaRoutes");
+const rateRoutes = require("./routes/rateRoutes");
+const pricingRoutes = require("./routes/pricingRoutes");
 
 const app = express();
 
+// Middleware
 app.use(cors());
 app.use(express.json());
 
+// Routes
 app.use("/api/auth", authRoutes);
+app.use("/api/zones", zoneRoutes);
+app.use("/api/areas", areaRoutes);
+app.use("/api/rates", rateRoutes);
+app.use("/api/pricing", pricingRoutes);
 
+// Health check
 app.get("/api/health", (req, res) => {
     res.json({
         success: true,
@@ -19,6 +30,7 @@ app.get("/api/health", (req, res) => {
     });
 });
 
+// Database connection test
 app.get("/api/db-test", async (req, res) => {
     try {
         const result = await pool.query("SELECT NOW()");
