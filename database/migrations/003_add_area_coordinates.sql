@@ -1,0 +1,3 @@
+ALTER TABLE areas
+ADD COLUMN latitude NUMERIC(10,7),
+ADD COLUMN longitude NUMERIC(10,7);

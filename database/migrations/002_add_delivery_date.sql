@@ -1,0 +1,2 @@
+ALTER TABLE orders
+ADD COLUMN scheduled_delivery_date DATE NOT NULL DEFAULT CURRENT_DATE;

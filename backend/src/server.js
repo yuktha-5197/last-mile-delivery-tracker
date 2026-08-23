@@ -8,6 +8,10 @@ const zoneRoutes = require("./routes/zoneRoutes");
 const areaRoutes = require("./routes/areaRoutes");
 const rateRoutes = require("./routes/rateRoutes");
 const pricingRoutes = require("./routes/pricingRoutes");
+const orderRoutes = require("./routes/orderRoutes");
+const agentRoutes = require("./routes/agentRoutes");
+const assignmentRoutes = require("./routes/assignmentRoutes");
+const rescheduleRoutes = require("./routes/rescheduleRoutes");
 
 const app = express();
 
@@ -21,6 +25,10 @@ app.use("/api/zones", zoneRoutes);
 app.use("/api/areas", areaRoutes);
 app.use("/api/rates", rateRoutes);
 app.use("/api/pricing", pricingRoutes);
+app.use("/api/orders", orderRoutes);
+app.use("/api/agents", agentRoutes);
+app.use("/api/assignments", assignmentRoutes);
+app.use("/api/reschedules", rescheduleRoutes);
 
 // Health check
 app.get("/api/health", (req, res) => {
