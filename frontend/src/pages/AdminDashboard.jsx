@@ -22,6 +22,8 @@ const AdminDashboard = () => {
     const [areaForm, setAreaForm] = useState({
         name: "",
         zoneId: "",
+        latitude: "",
+        longitude: "",
     });
 
     const [agentForm, setAgentForm] = useState({
@@ -167,13 +169,38 @@ const AdminDashboard = () => {
         try {
             setMessage("");
 
-            await api.post("/areas", areaForm);
+            const latitude = Number(areaForm.latitude);
+            const longitude = Number(areaForm.longitude);
+
+            if (
+                areaForm.latitude === "" ||
+                areaForm.longitude === "" ||
+                !Number.isFinite(latitude) ||
+                !Number.isFinite(longitude) ||
+                latitude < -90 ||
+                latitude > 90 ||
+                longitude < -180 ||
+                longitude > 180
+            ) {
+                setMessage("Please enter valid latitude and longitude values");
+                return;
+            }
+
+            const payload = {
+                ...areaForm,
+                latitude,
+                longitude,
+            };
+
+            await api.post("/areas", payload);
 
             setMessage("Area created successfully");
 
             setAreaForm({
                 name: "",
                 zoneId: "",
+                latitude: "",
+                longitude: "",
             });
 
             await loadAreas();
@@ -479,6 +506,38 @@ const AdminDashboard = () => {
                             </option>
                         ))}
                     </select>
+
+                    <input
+                        type="number"
+                        step="any"
+                        min="-90"
+                        max="90"
+                        placeholder="Latitude"
+                        value={areaForm.latitude}
+                        onChange={(event) =>
+                            setAreaForm({
+                                ...areaForm,
+                                latitude: event.target.value,
+                            })
+                        }
+                        required
+                    />
+
+                    <input
+                        type="number"
+                        step="any"
+                        min="-180"
+                        max="180"
+                        placeholder="Longitude"
+                        value={areaForm.longitude}
+                        onChange={(event) =>
+                            setAreaForm({
+                                ...areaForm,
+                                longitude: event.target.value,
+                            })
+                        }
+                        required
+                    />
 
                     <button type="submit">
                         Create Area
